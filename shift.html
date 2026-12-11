@@ -87,15 +87,15 @@ function render(){
           <button class="o ${d.ok === true ? 'on' : ''}" data-i="${i}" data-v="1" aria-label="${esc(d.md)} 出られる">○</button>
           <button class="x ${d.ok === false ? 'on' : ''}" data-i="${i}" data-v="0" aria-label="${esc(d.md)} 出られない">×</button>
         </div>
-        <button class="nt ${d.ok && d.night ? 'on' : ''}" data-n="${i}" ${d.ok ? '' : 'disabled'}>夜勤OK</button>
       </div>
       ${d.job ? `<div class="job">決まっている現場：${esc(d.job)}</div>` : ''}
     </div>`).join('');
   app.innerHTML = `
     ${done ? `<div class="done">送信しました（${esc(done)}）。変えたい時は、直してもう一度送ってください。</div>` : ''}
     <div class="card hint">出られる日は○、出られない日は×<button id="all">全部○にする</button></div>
+    <div class="card hint" style="display:block">夜勤に出られる日は、いちばん下の「メッセージ」に日にちを書いてください。</div>
     <div class="card">${rows}</div>
-    <div class="card"><label for="memo">ひとこと（任意）</label><textarea id="memo" placeholder="例）水曜は午後から／夜勤は週2回まで">${esc(st.memo)}</textarea></div>`;
+    <div class="card"><label for="memo">メッセージ（夜勤に出られる日・ひとこと）</label><textarea id="memo" placeholder="例）15日と18日は夜勤も出られます／水曜は午後から">${esc(st.memo)}</textarea></div>`;
   const bar = document.getElementById('bar'); bar.hidden = false;
   document.getElementById('left').textContent = left ? `あと${left}日 ○×を付けてください` : '全部の日に付けました';
   document.getElementById('send').disabled = left > 0;
@@ -106,7 +106,6 @@ app.addEventListener('click', e => {
   st.memo = (document.getElementById('memo') || {}).value ?? st.memo;
   if (b.id === 'all') st.days.forEach(d => { if (d.ok !== true) { d.ok = true; } });
   else if (b.dataset.i) { const d = st.days[b.dataset.i]; d.ok = b.dataset.v === '1'; if (!d.ok) d.night = false; }
-  else if (b.dataset.n) { const d = st.days[b.dataset.n]; d.night = !d.night; }
   render();
 });
 
@@ -115,7 +114,7 @@ document.getElementById('send').addEventListener('click', async () => {
   st.memo = document.getElementById('memo').value;
   btn.disabled = true; btn.textContent = '送信中…';
   try {
-    const r = await api('shift_save', { days: st.days.map(d => ({ ok: d.ok, night: !!d.night })), memo: st.memo });
+    const r = await api('shift_save', { days: st.days.map(d => ({ ok: d.ok, night: false })), memo: st.memo });
     if (r.error) throw new Error(r.error === 'expired' ? 'ログインの確認ができませんでした。開き直してください。[' + (r.detail || '') + ']' : r.error);
     done = r.at; render(); window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (err) { alertBox(err.message); }
